@@ -3,12 +3,13 @@
 
 | Kelas atau interface | Tanggung jawab |
 | --- | --- |
-| `Pengguna` | Kelas abstrak untuk nama, kontak, dan kontrak `bolehMelakukan(Aksi)`. |
-| `Mahasiswa` | Membentuk objek laporan melalui `buatLaporan()`. |
+| `Pengguna` | Kelas abstrak untuk ID, nama, email, hash kata sandi, dan kontrak `bolehMelakukan(Aksi)`. JPA memetakan `email` ke `pengguna.email` dan `passwordHash` ke `pengguna.password_hash`. |
+| `Mahasiswa` | Menyimpan NIM dan fakultas sebagai data mahasiswa. Membentuk objek laporan melalui `buatLaporan()`. |
 | `Admin` | Membuat penugasan setelah keahlian, jadwal, dan status kasus memenuhi syarat. |
 | `Petugas` | Memeriksa kasus serta menilai kecocokan keahlian dan ketersediaan. |
 | `Fasilitas` | Menyimpan lokasi, jumlah unit, kebutuhan keahlian, dan kondisi. |
 | `LaporanKerusakan` | Memvalidasi isi laporan dan menjaga referensi ke fasilitas, pelapor, dan kasus. |
+| `Berkas` | Menyimpan isi biner dan metadata foto bukti atau foto hasil perbaikan. |
 | `KasusKerusakan` | Menjaga kelompok laporan, pelapor unik, verifikasi, prioritas, dan urutan status. |
 | `SistemPelaporan` | Service yang mengoordinasikan transaksi, penggabungan, verifikasi, penugasan, dan progres. |
 | `StrategiPrioritas` | Interface dengan operasi `tentukan()` dan `jelaskan()`. |
@@ -27,6 +28,13 @@
 
 ```mermaid
 classDiagram
+    class Pengguna {
+        <<abstract>>
+        -Long id
+        -String nama
+        -String email
+        -String passwordHash
+    }
     Pengguna <|-- Mahasiswa
     Pengguna <|-- Admin
     Pengguna <|-- Petugas
@@ -37,6 +45,8 @@ classDiagram
     KasusKerusakan "1" <-- "0..1" TugasPerbaikan : ditangani
     Petugas "1" <-- "*" TugasPerbaikan : pelaksana
     Admin "1" <-- "*" TugasPerbaikan : penugas
+    LaporanKerusakan --> Berkas : fotoBukti
+    TugasPerbaikan --> Berkas : fotoHasil
     StrategiPrioritas <|.. PrioritasBerbasisRisiko
     SistemPelaporan ..> StrategiPrioritas : menggunakan
 ```

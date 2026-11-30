@@ -9,6 +9,7 @@ import com.kelompok5.pelaporanfasilitas.security.PembatasPercobaanMasuk;
 import com.kelompok5.pelaporanfasilitas.security.PenentuPeran;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -24,7 +25,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/** Alur masuk hanya-email/NIM untuk mode demo akademik. Lihat catatan keterbatasan di README. */
+/** Pendaftaran mahasiswa dan autentikasi dengan email dan kata sandi. */
 @Controller
 public class LoginController {
     private final PenentuPeran penentu;
@@ -48,25 +49,49 @@ public class LoginController {
     @GetMapping("/login")
     String halaman(@AuthenticationPrincipal AkunMasuk akun, Model model) {
         if (akun != null) return "redirect:" + akun.beranda();
-        model.addAttribute("identitas", "");
+        model.addAttribute("daftar", false);
+        model.addAttribute("email", "");
         return "login";
     }
 
+    @GetMapping("/daftar")
+    String halamanDaftar(@AuthenticationPrincipal AkunMasuk akun, Model model) {
+        if (akun != null) return "redirect:" + akun.beranda();
+        model.addAttribute("daftar", true);
+        model.addAttribute("email", "");
+        return "login";
+    }
+
+    @PostMapping("/daftar")
+    String daftar(@RequestParam(defaultValue = "") String email, @RequestParam(defaultValue = "") String password,
+                  @RequestParam(defaultValue = "") String konfirmasiPassword, @AuthenticationPrincipal AkunMasuk akun,
+                  HttpServletRequest request, HttpServletResponse response, Model model) {
+        if (akun != null) return "redirect:" + akun.beranda();
+        model.addAttribute("daftar", true);
+        if (!pembatas.izinkan(request.getRemoteAddr())) return terlaluBanyak(response, model, email);
+        try {
+            penentu.daftarMahasiswa(email, password, konfirmasiPassword);
+            return "redirect:/login?terdaftar";
+        } catch (IllegalArgumentException e) {
+            response.setStatus(422);
+            return gagal(model, email, e.getMessage());
+        }
+    }
+
     @PostMapping("/login")
-    String masuk(@RequestParam(defaultValue = "") String identitas, HttpServletRequest request,
+    String masuk(@RequestParam(defaultValue = "") String email, @RequestParam(defaultValue = "") String password,
+                 HttpServletRequest request,
                  HttpServletResponse response, Model model) {
+        model.addAttribute("daftar", false);
         long mulai = System.nanoTime();
         try {
-            if (!pembatas.izinkan(request.getRemoteAddr())) {
-                response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
-                return gagal(model, identitas, "Terlalu banyak percobaan masuk dari perangkat ini. Tunggu lima menit, lalu coba lagi.");
-            }
+            if (!pembatas.izinkan(request.getRemoteAddr())) return terlaluBanyak(response, model, email);
             AkunMasuk akun;
             try {
-                akun = penentu.masuk(identitas);
-            } catch (IllegalArgumentException e) {
+                akun = penentu.masuk(email, password);
+            } catch (IllegalArgumentException | BadCredentialsException e) {
                 response.setStatus(422);
-                return gagal(model, identitas, e.getMessage());
+                return gagal(model, email, e.getMessage());
             }
             var autentikasi = UsernamePasswordAuthenticationToken.authenticated(
                     akun, null, List.of(new SimpleGrantedAuthority(akun.peran().authority())));
@@ -90,10 +115,15 @@ public class LoginController {
         return "akses-ditolak";
     }
 
-    private String gagal(Model model, String identitas, String pesan) {
-        model.addAttribute("identitas", identitas.length() > 150 ? identitas.substring(0, 150) : identitas);
+    private String gagal(Model model, String email, String pesan) {
+        model.addAttribute("email", email.length() > 150 ? email.substring(0, 150) : email);
         model.addAttribute("kesalahan", pesan);
         return "login";
+    }
+
+    private String terlaluBanyak(HttpServletResponse response, Model model, String email) {
+        response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+        return gagal(model, email, "Terlalu banyak percobaan dari perangkat ini. Tunggu lima menit, lalu coba lagi.");
     }
 
     /** Kembali ke halaman yang diminta sebelum masuk bila masih di ruang kerja yang sama. */

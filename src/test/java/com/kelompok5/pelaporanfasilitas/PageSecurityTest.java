@@ -29,9 +29,9 @@ class PageSecurityTest {
                 .andExpect(content().string(containsString("href=\"/login\"")))
                 .andExpect(content().string(not(containsString("Pilih ruang kerja"))));
         mvc.perform(get("/login")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("name=\"identitas\"")))
+                .andExpect(content().string(containsString("name=\"email\" type=\"email\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
-                .andExpect(content().string(not(containsString("type=\"password\""))));
+                .andExpect(content().string(containsString("name=\"password\" type=\"password\"")));
     }
 
     @ParameterizedTest

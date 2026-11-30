@@ -114,8 +114,16 @@
           <input id="email-baru" class="input" name="email" type="email" required maxlength="150" autocomplete="off" spellcheck="false"
                  data-pesan="Isi email petugas yang valid, misalnya nama@um.ac.id." placeholder="nama@um.ac.id"
                  th:value="${formPetugas != null ? formPetugas.email : ''}" aria-describedby="email-baru-bantuan email-baru-galat">
-          <p id="email-baru-bantuan" class="bantuan-field">Petugas masuk ke UM Peduli dengan email ini.</p>
+          <p id="email-baru-bantuan" class="bantuan-field">Petugas memakai email ini untuk masuk.</p>
           <p id="email-baru-galat" class="galat-field"></p>
+        </div>
+        <div class="field">
+          <label for="password-baru">Kata sandi awal <span aria-hidden="true">*</span></label>
+          <input id="password-baru" class="input" name="password" type="password" required minlength="12" maxlength="128"
+                 autocomplete="new-password" data-pesan="Isi kata sandi dengan 12 sampai 128 karakter."
+                 aria-describedby="password-baru-bantuan password-baru-galat">
+          <p id="password-baru-bantuan" class="bantuan-field">Gunakan 12 sampai 128 karakter.</p>
+          <p id="password-baru-galat" class="galat-field"></p>
         </div>
         <div class="field">
           <label for="bidang-baru">Bidang <span aria-hidden="true">*</span></label>

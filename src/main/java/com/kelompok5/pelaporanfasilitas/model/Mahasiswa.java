@@ -15,16 +15,15 @@ public class Mahasiswa extends Pengguna {
 
     protected Mahasiswa() {}
 
-    private Mahasiswa(String nama, String email, String nim) {
-        super(nama, email);
+    private Mahasiswa(String nama, String email, String nim, String passwordHash) {
+        super(nama, email, passwordHash);
         this.nim = nim;
     }
 
-    /** Akun mahasiswa yang dibuat otomatis saat email atau NIM belum terdaftar. */
-    public static Mahasiswa daftarBaru(String nama, String email, String nim) {
+    public static Mahasiswa daftarBaru(String nama, String email, String nim, String passwordHash) {
         if (nama == null || nama.isBlank()) throw new IllegalArgumentException("Nama mahasiswa wajib diisi.");
         if (email == null || email.isBlank()) throw new IllegalArgumentException("Email mahasiswa wajib diisi.");
-        return new Mahasiswa(nama.strip(), email, nim);
+        return new Mahasiswa(nama.strip(), email, nim, passwordHash);
     }
 
     public String getNim() { return nim; }

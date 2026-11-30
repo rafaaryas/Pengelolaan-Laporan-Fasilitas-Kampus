@@ -9,7 +9,7 @@
     <p class="label-kecil">Kode 403</p>
     <h1>Halaman ini bukan untuk ruang kerja Anda</h1>
     <p th:if="${akunMasuk != null}" th:text="|Anda masuk sebagai ${akunMasuk.peran.label} (${akunMasuk.nama}). Ruang kerja lain hanya bisa dibuka dengan email yang terdaftar untuk peran tersebut.|"></p>
-    <p th:if="${akunMasuk == null}">Masuk terlebih dahulu dengan email atau NIM yang sesuai.</p>
+    <p th:if="${akunMasuk == null}">Masuk terlebih dahulu dengan email dan kata sandi.</p>
     <div class="aksi-baris">
       <a class="tombol tombol-utama" th:if="${akunMasuk != null}" th:href="@{${akunMasuk.beranda()}}">Kembali ke ruang <span th:text="${akunMasuk.peran.label}"></span></a>
       <form th:if="${akunMasuk != null}" th:action="@{/logout}" method="post">

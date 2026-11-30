@@ -1,5 +1,6 @@
 package com.kelompok5.pelaporanfasilitas.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
@@ -11,17 +12,22 @@ public abstract class Pengguna {
     @Column(nullable = false, length = 100)
     private String nama;
     @Column(nullable = false, length = 150)
-    private String kontak;
+    private String email;
+    @Column(name = "password_hash", length = 255)
+    private String passwordHash;
 
     protected Pengguna() {}
 
-    protected Pengguna(String nama, String kontak) {
+    protected Pengguna(String nama, String email, String passwordHash) {
         this.nama = nama;
-        this.kontak = kontak;
+        this.email = email;
+        this.passwordHash = passwordHash;
     }
 
     public Long getId() { return id; }
     public String getNama() { return nama; }
-    public String getKontak() { return kontak; }
+    public String getEmail() { return email; }
+    @JsonIgnore
+    public String getPasswordHash() { return passwordHash; }
     public abstract boolean bolehMelakukan(Aksi aksi);
 }

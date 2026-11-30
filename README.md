@@ -1,8 +1,8 @@
 # UM Peduli · Pelaporan Fasilitas Kampus
 
-Aplikasi demo untuk melaporkan kerusakan fasilitas, menentukan prioritas dari pemeriksaan petugas, dan memantau perbaikan. Proyek Advance Programming (OOP), Kelompok 5 · Offering C · Teknik Informatika Universitas Negeri Malang.
+Aplikasi untuk melaporkan kerusakan fasilitas, menentukan prioritas dari pemeriksaan petugas, dan memantau perbaikan. Proyek Advance Programming (OOP), Kelompok 5 · Offering C · Teknik Informatika Universitas Negeri Malang.
 
-Spring Boot 4.1.2, Java 21, Spring MVC, Thymeleaf, Spring Data JPA, MySQL 8, dan Flyway berjalan dalam satu aplikasi. Ketiga ruang kerja memakai database yang sama. Pengguna masuk dengan email atau NIM, lalu diarahkan ke ruang kerja sesuai perannya.
+Spring Boot 4.1.2, Java 21, Spring MVC, Thymeleaf, Spring Data JPA, MySQL 8, dan Flyway berjalan dalam satu aplikasi. Ketiga ruang kerja memakai database yang sama. Pengguna masuk dengan email dan kata sandi, lalu diarahkan ke ruang kerja sesuai perannya.
 
 ## Jalankan di Windows
 
@@ -35,25 +35,36 @@ Spring Boot 4.1.2, Java 21, Spring MVC, Thymeleaf, Spring Data JPA, MySQL 8, dan
 
    Buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Pakai port dari `SERVER_PORT` jika konfigurasi berbeda. Hentikan proses yang dijalankan dari terminal dengan Ctrl+C.
 
-Flyway membuat lima tabel bisnis (`V1`–`V3`) dan menambah kolom alur layar acuan (`V4`: fakultas, gedung, lantai, ruang, foto bukti, foto hasil, verifikator admin). Aplikasi juga memuat `db/demo/V100__data_demo_layar.sql`, yaitu data persis seperti 13 layar acuan (248 laporan, 12 petugas). Data itu dibuat ulang dengan `python scripts/buat-data-demo.py src/main/resources/db/demo/V100__data_demo_layar.sql`. Migrasi `V101` menambah catatan pemeriksaan dan tindak lanjut pada data yang sudah ada. Tes hanya memakai `db/migration`. Foto unggahan disimpan di `data/unggahan/` (diabaikan Git, ubah dengan `UNGGAHAN_FOLDER`). Hibernate memvalidasi skema saat startup. Simpan password di `.env` yang diabaikan Git. Aplikasi demo terikat ke `127.0.0.1`.
+Flyway membuat tabel bisnis dan memutakhirkan skema. `V101` menambah pemeriksaan dan tindak lanjut, `V103`–`V104` memindahkan penyimpanan foto ke database, `V105` menambah kolom `password_hash`, dan `V106` mengganti nama kolom `kontak` menjadi `email` pada tabel `pengguna`. Aplikasi juga memuat `db/demo/V100__data_demo_layar.sql` dengan 248 laporan dan 12 petugas. Tes H2 memakai skema dari `db/migration` dan fixture dari `src/test/resources/db/test`. Hibernate memvalidasi skema saat startup. Aplikasi lokal terikat ke `127.0.0.1`.
 
-### Database demo Laragon yang persisten
+### Data presentasi di Laragon
 
 Jalankan aplikasi dari direktori proyek tanpa profil `test`. Aplikasi membaca `.env` lokal. Gunakan `DB_HOST`, `DB_PORT`, dan `DB_NAME` yang sama pada setiap instalasi yang perlu melihat data yang sama.
 
-Untuk skema demo terpisah, atur `FLYWAY_LOCATIONS=classpath:db/migration` sebelum startup pertama. Setelah Flyway selesai, jalankan [isi-demo-laragon.sql](scripts/isi-demo-laragon.sql) pada skema tersebut. SQL menambahkan laporan contoh untuk Nadia, Rizky, dan Alya. Menjalankannya kembali mempertahankan progres laporan yang sudah ada.
+Untuk skema presentasi terpisah, atur `FLYWAY_LOCATIONS=classpath:db/migration` sebelum startup pertama. Setelah Flyway selesai, jalankan [isi-demo-laragon.sql](scripts/isi-demo-laragon.sql) pada skema tersebut. SQL menambahkan laporan contoh untuk Nadia, Rizky, dan Alya. Menjalankannya kembali mempertahankan progres laporan yang sudah ada.
 
-## Masuk dan urutan demo
+## Masuk dan urutan presentasi
 
-Buka [http://127.0.0.1:8080/](http://127.0.0.1:8080/), klik **Laporkan kerusakan**, lalu isi **email atau NIM**. Ruang kerja ditentukan dari data di tabel `pengguna`, bukan dari teks atau domain email.
+Buka [UM Peduli](http://127.0.0.1:8080/), klik **Laporkan kerusakan**, lalu isi **email** dan **kata sandi**. Mahasiswa baru memilih **Daftar akun** dan membuat kata sandi 12–128 karakter. Admin mengisi kata sandi awal saat menambah petugas.
 
-| Peran | Email demo | Catatan |
+| Peran | Email presentasi | Catatan |
 | --- | --- | --- |
-| Civitas | `nadia@example.invalid` (NIM `240535600201`) | 8 laporan contoh dengan berbagai status |
+| Civitas | `nadia@example.invalid` | 8 laporan contoh dengan berbagai status |
 | Petugas | `budi.santoso@example.invalid` | PTG-001, Kelistrikan & AC, 2 tugas aktif |
 | Admin | `admin@example.invalid` | Administrator UM |
 
-Petugas lain: `agus@`, `siti@`, `rudi@`, `dimas@`, `raka@example.invalid`, dan lainnya (lihat halaman Petugas). Email atau NIM 12 digit yang belum terdaftar membuat akun mahasiswa baru secara otomatis.
+### Aktifkan akun yang sudah ada
+
+Akun lama dan akun presentasi memerlukan kata sandi awal. Isi dua pengaturan opsional ini di `.env` yang diabaikan Git, lalu jalankan aplikasi.
+
+```dotenv
+UMPEDULI_AKUN_AWAL_EMAIL=admin@example.invalid
+UMPEDULI_AKUN_AWAL_PASSWORD=CHANGE_ME
+```
+
+Ganti `CHANGE_ME` dengan kata sandi unik 12–128 karakter. Setelah akun bisa masuk, hapus kedua baris dari `.env` dan gunakan terminal baru saat menjalankan aplikasi lagi. Untuk mengaktifkan akun lain, isi pasangan pengaturan dengan email akun tersebut dan kata sandinya sendiri, lalu mulai ulang aplikasi. Inisialisasi hanya mengisi hash yang masih kosong. NIM tetap tersimpan sebagai data mahasiswa.
+
+### Skenario presentasi
 
 | Langkah | Masuk sebagai | Aksi |
 | --- | --- | --- |
@@ -69,11 +80,9 @@ Penggabungan laporan berdasarkan fasilitas dan jenis kerusakan tetap tersedia un
 
 Menu akun di kanan atas berisi **Masuk dengan akun lain** dan **Keluar**. Membuka ruang kerja peran lain menampilkan halaman 403. Membuka ruang kerja tanpa masuk mengarah ke `/login`, lalu kembali ke halaman semula setelah masuk.
 
-### Keterbatasan: mode demo akademik
+### Autentikasi
 
-Login hanya memakai email atau NIM, **tanpa kata sandi dan tanpa OTP**. Siapa pun yang mengetahui email admin atau petugas dapat masuk sebagai peran tersebut. Mode ini diterima untuk demo mata kuliah dan **tidak aman untuk data sungguhan**. Pengamanan yang tersedia hanya bersifat pelengkap: proteksi route per peran, CSRF, rotasi ID sesi setelah masuk, batas 20 percobaan masuk per IP per 5 menit, dan waktu respons minimum yang seragam pada `POST /login`.
-
-Rekomendasi peningkatan (belum diimplementasikan): kode OTP sekali pakai ke email kampus, atau SSO kampus (misalnya SIAKAD/OIDC) sehingga peran diambil dari sistem identitas universitas.
+`Pengguna.passwordHash` menyimpan hash PBKDF2 dengan salt acak. Peran berasal dari akun terdaftar. Login tetap memakai proteksi CSRF, rotasi ID sesi, dan pembatasan percobaan per IP. Pendaftaran mahasiswa memeriksa format email. Verifikasi kepemilikan identitas kampus memerlukan integrasi terpisah.
 
 ## Dokumentasi
 

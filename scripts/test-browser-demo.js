@@ -2,6 +2,7 @@ async page => {
   const base = /^https?:/.test(page.url()) ? new URL(page.url()).origin : "http://127.0.0.1:8083";
   const foto = "src/main/resources/demo-unggahan/ac-ruang.png";
   const bukti = "target/qa-screens";
+  const passwordFixture = "khusus-fixture-tes-27";
   const assert = (ok, pesan) => { if (!ok) throw new Error(pesan); };
   const galat = [];
   page.on("pageerror", e => galat.push(e.message));
@@ -26,7 +27,8 @@ async page => {
       return;
     }
     await open("/login");
-    await page.getByLabel("Email kampus atau NIM").fill(roles[role]);
+    await page.getByLabel("Email kampus").fill(roles[role]);
+    await page.getByLabel("Kata sandi", { exact: true }).fill(passwordFixture);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await page.waitForURL(base + ruang);
     sesiPeran.set(role, await page.context().cookies(base));
@@ -167,14 +169,15 @@ async page => {
   await page.getByRole("link", { name: "Lihat bukti hasil perbaikan" }).waitFor();
   await page.context().clearCookies();
   await open("/login");
-  await page.getByLabel("Email kampus atau NIM").fill("240535600202");
+  await page.getByLabel("Email kampus").fill("rizky.pratama@example.invalid");
+  await page.getByLabel("Kata sandi", { exact: true }).fill(passwordFixture);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await page.waitForURL(base + "/mahasiswa");
   await open(lanjut.url, 404);
 
   const lebar = [320, 375, 390, 430, 768, 1024, 1366, 1440, 1920];
   const kelompok = [
-    [null, ["/", "/login", "/akses-ditolak"]],
+    [null, ["/", "/login", "/daftar", "/akses-ditolak"]],
     ["mahasiswa", ["/mahasiswa", "/mahasiswa/laporan", "/mahasiswa/laporan/baru", lanjut.url, "/bantuan"]],
     ["petugas", ["/petugas", "/petugas/tugas", langsung.tugas]],
     ["admin", ["/admin", "/admin/kasus", "/admin/petugas", lanjut.admin]],
@@ -217,7 +220,8 @@ async page => {
     try {
       const tanpaJs = await konteks.newPage();
       await tanpaJs.goto(base + "/login");
-      await tanpaJs.getByLabel("Email kampus atau NIM").fill(roles.admin);
+      await tanpaJs.getByLabel("Email kampus").fill(roles.admin);
+      await tanpaJs.getByLabel("Kata sandi", { exact: true }).fill(passwordFixture);
       await tanpaJs.getByRole("button", { name: "Masuk", exact: true }).click();
       await tanpaJs.waitForURL(base + "/admin");
       await tanpaJs.goto(base + "/admin/kasus");

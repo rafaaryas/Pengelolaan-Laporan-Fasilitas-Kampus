@@ -52,7 +52,7 @@ Compose membaca `.env` untuk interpolasi. Image MySQL memproses MYSQL_* hanya sa
 
 ## Bagaimana .env masuk ke Java
 
-Spring Boot tidak otomatis memuat `.env`. `scripts/Import-LocalEnv.ps1` membaca format KEY=value dengan daftar variabel yang diperbolehkan, lalu meneruskannya melalui environment proses. Skrip tidak menjalankan isi file. `dev.ps1 Run` dan `VerifyDatabase` memanggil importer serta mengaktifkan profil `local`. Java membaca `${DB_USERNAME}`, `${DB_PASSWORD}`, dan password demo dari environment tersebut. Test MVC biasa memakai password acak sementara dan tidak membutuhkan database.
+`application.properties` mengimpor `.env` dari direktori proyek. `scripts/Import-LocalEnv.ps1` juga meneruskan pengaturan yang didukung ke environment proses. `dev.ps1 Run` dan `VerifyDatabase` memanggil importer serta mengaktifkan profil `local`. Tes MVC memakai database H2 dan kredensial fixture khusus tes.
 
 Untuk menjalankan JAR dalam sesi baru:
 
@@ -60,10 +60,10 @@ Untuk menjalankan JAR dalam sesi baru:
 .\scripts\dev.ps1 -Task Info
 .\scripts\Import-LocalEnv.ps1
 $env:SPRING_PROFILES_ACTIVE = 'local'
-java -jar .\target\pelaporan-fasilitas-kampus-0.2.0.jar
+java -jar .\target\pelaporan-fasilitas-kampus-1.0.0.jar
 ```
 
-Profil local menambahkan tiga akun demo (`mahasiswa`, `admin`, `petugas`) dengan password dari masing-masing DEMO_*_PASSWORD. Password di-hash BCrypt dalam memori saat startup; akun tidak ditulis ke database. Jangan gunakan profil ini untuk deployment publik. Autentikasi produksi, HTTPS dan pengelolaan akun belum merupakan cakupan setup ini.
+Akun demo berasal dari migrasi Flyway. Untuk mengaktifkan akun itu atau akun lama, isi pengaturan startup sesuai [petunjuk aktivasi](../README.md#aktifkan-akun-yang-sudah-ada). Hash kata sandi disimpan pada baris akun yang sudah ada.
 
 ## Troubleshooting
 
@@ -74,7 +74,7 @@ Profil local menambahkan tiga akun demo (`mahasiswa`, `admin`, `petugas`) dengan
 - Communications link failure: periksa MySQL berjalan, port, host, serta firewall.
 - Table missing setelah menambah entity: jalankan migrasi schema yang telah ditinjau. Jangan mengganti ddl-auto ke create/create-drop.
 - Redirect login: route role memerlukan sesi login; 403 berarti role tidak sesuai atau CSRF hilang. Logout harus POST dari form.
-- Error password demo: isi semua DEMO_*_PASSWORD unik minimal 12 karakter; jangan gunakan CHANGE_ME.
+- Aktivasi akun gagal jika satu pengaturan kosong, email akun belum ada, atau kata sandi di luar 12–128 karakter. Gunakan kata sandi unik untuk setiap akun.
 - Unduhan Maven gagal: periksa koneksi/proxy dan coba ulang; jangan menonaktifkan verifikasi TLS atau test.
 - Defender Controlled Folder Access / file tidak dapat dibuat di OneDrive: gunakan workspace pengembangan yang diizinkan di luar folder terlindungi, atau minta pemilik laptop mengizinkan aplikasi terkait. Jangan mematikan perlindungan secara otomatis.
 - PowerShell execution policy memblokir skrip: ikuti kebijakan laptop; gunakan terminal yang diizinkan atau minta administrator. Setup tidak mengubah execution policy global.

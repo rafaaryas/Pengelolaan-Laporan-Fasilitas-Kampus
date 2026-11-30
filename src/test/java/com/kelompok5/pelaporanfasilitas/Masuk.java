@@ -13,16 +13,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Bantuan tes: masuk lewat form /login yang sebenarnya, lalu pakai sesi yang sama. */
 final class Masuk {
+    static final String PASSWORD_FIXTURE = "khusus-fixture-tes-27";
+
     private Masuk() {}
 
-    static MockHttpSession sebagai(MockMvc mvc, String identitas) throws Exception {
-        return lanjut(mvc, new MockHttpSession(), identitas);
+    static MockHttpSession sebagai(MockMvc mvc, String email) throws Exception {
+        return lanjut(mvc, new MockHttpSession(), email);
     }
 
-    static MockHttpSession lanjut(MockMvc mvc, MockHttpSession sesi, String identitas) throws Exception {
-        mvc.perform(post("/login").session(sesi).with(csrf()).param("identitas", identitas))
+    static MockHttpSession lanjut(MockMvc mvc, MockHttpSession sesi, String email) throws Exception {
+        mvc.perform(post("/login").session(sesi).with(csrf()).param("email", email).param("password", PASSWORD_FIXTURE))
                 .andExpect(status().isOk()).andExpect(view().name("masuk-berhasil"));
         return sesi;
+    }
+
+    static MockHttpSession daftarSebagaiMahasiswa(MockMvc mvc, String email) throws Exception {
+        mvc.perform(post("/daftar").with(csrf()).param("email", email)
+                        .param("password", PASSWORD_FIXTURE).param("konfirmasiPassword", PASSWORD_FIXTURE))
+                .andExpect(status().is3xxRedirection());
+        return sebagai(mvc, email);
     }
 
     static AkunMasuk akun(MockHttpSession sesi) {

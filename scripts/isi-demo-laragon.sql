@@ -1,23 +1,23 @@
--- Jalankan pada skema demo setelah Flyway sampai V101.
+-- Jalankan pada skema demo setelah Flyway sampai V107.
 -- Setiap laporan ditambahkan sekali. Status dan laporan yang sudah ada dipertahankan.
 START TRANSACTION;
-INSERT INTO pengguna (peran, nama, kontak, nim, fakultas)
+INSERT INTO pengguna (peran, nama, email, nim, fakultas)
 SELECT 'MAHASISWA', d.nama, d.email, d.nim, d.fakultas
 FROM (
     SELECT 'Nadia Putri' nama, 'nadia@example.invalid' email, '240535600201' nim, 'Teknik' fakultas
     UNION ALL SELECT 'Rizky Pratama', 'rizky.pratama@example.invalid', '240535600202', 'Ekonomi dan Bisnis'
     UNION ALL SELECT 'Alya Rahma', 'alya.rahma@example.invalid', '240535600203', 'Ilmu Pendidikan'
 ) d
-WHERE NOT EXISTS (SELECT 1 FROM pengguna u WHERE u.kontak = d.email OR u.nim = d.nim);
+WHERE NOT EXISTS (SELECT 1 FROM pengguna u WHERE u.email = d.email OR u.nim = d.nim);
 
-INSERT INTO pengguna (peran, nama, kontak, keahlian, jam_mulai, jam_selesai, kode)
+INSERT INTO pengguna (peran, nama, email, keahlian, jam_mulai, jam_selesai, kode)
 SELECT 'PETUGAS', 'Budi Santoso', 'budi.santoso@example.invalid', 'KELISTRIKAN_AC', '00:00:00', '00:00:00', 'PTG-001'
-WHERE NOT EXISTS (SELECT 1 FROM pengguna WHERE kontak = 'budi.santoso@example.invalid');
+WHERE NOT EXISTS (SELECT 1 FROM pengguna WHERE email = 'budi.santoso@example.invalid');
 COMMIT;
 
 DELIMITER //
 CREATE PROCEDURE isi_laporan_demo_um(
-    IN email VARCHAR(150), IN judul_demo VARCHAR(120), IN uraian VARCHAR(400),
+    IN pelapor_email VARCHAR(150), IN judul_demo VARCHAR(120), IN uraian VARCHAR(400),
     IN gedung_demo VARCHAR(40), IN lantai_demo INT, IN ruang_demo VARCHAR(40),
     IN keadaan VARCHAR(32), IN tingkat VARCHAR(16), IN pemeriksa_email VARCHAR(150),
     IN petugas_email VARCHAR(150), IN lama_jam INT, IN foto_ac BOOLEAN
@@ -35,10 +35,10 @@ BEGIN
     DECLARE perlu_tindak BOOLEAN;
     DECLARE dialihkan BOOLEAN;
 
-    SET pelapor = (SELECT id FROM pengguna WHERE kontak = email AND peran = 'MAHASISWA');
-    SET penugas = (SELECT id FROM pengguna WHERE kontak = 'admin@example.invalid' AND peran = 'ADMIN');
-    SET pemeriksa = (SELECT id FROM pengguna WHERE kontak = pemeriksa_email AND peran = 'PETUGAS');
-    SET petugas = (SELECT id FROM pengguna WHERE kontak = petugas_email AND peran = 'PETUGAS');
+    SET pelapor = (SELECT id FROM pengguna WHERE email = pelapor_email AND peran = 'MAHASISWA');
+    SET penugas = (SELECT id FROM pengguna WHERE email = 'admin@example.invalid' AND peran = 'ADMIN');
+    SET pemeriksa = (SELECT id FROM pengguna WHERE email = pemeriksa_email AND peran = 'PETUGAS');
+    SET petugas = (SELECT id FROM pengguna WHERE email = petugas_email AND peran = 'PETUGAS');
     SET dilaporkan = DATE_SUB(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 HOUR), INTERVAL lama_jam HOUR);
     SET sudah_verifikasi = keadaan <> 'MENUNGGU_VERIFIKASI';
     SET sudah_mulai = keadaan IN ('DIKERJAKAN', 'SELESAI');
@@ -102,18 +102,18 @@ END//
 DELIMITER ;
 
 START TRANSACTION;
-CALL isi_laporan_demo_um('nadia@example.invalid', '[Demo] Lampu koridor mati', 'Lampu padam sejak pagi dan koridor menjadi gelap.', 'B11', 2, 'Koridor', 'MENUNGGU_VERIFIKASI', NULL, NULL, NULL, 2, FALSE);
-CALL isi_laporan_demo_um('nadia@example.invalid', '[Demo] AC kelas belum diperiksa', 'AC menyala tetapi udara tetap hangat saat kelas penuh.', 'B11', 2, '204', 'DITUGASKAN', NULL, NULL, 'budi.santoso@example.invalid', 7, FALSE);
-CALL isi_laporan_demo_um('nadia@example.invalid', '[Demo] Kabel terbuka sedang ditangani', 'Teknisi menemukan kabel terbuka. Area sudah dibatasi dan penanganan langsung berjalan.', 'B11', 2, 'Gudang', 'DIKERJAKAN', 'KRITIS', 'budi.santoso@example.invalid', 'budi.santoso@example.invalid', 13, FALSE);
-CALL isi_laporan_demo_um('nadia@example.invalid', '[Demo] Kursi longgar perlu suku cadang', 'Satu kursi masih longgar. Baut pengganti belum tersedia.', 'B11', 2, '203', 'PERLU_TINDAK_LANJUT', 'RENDAH', 'rudi@example.invalid', 'rudi@example.invalid', 23, FALSE);
-CALL isi_laporan_demo_um('nadia@example.invalid', '[Demo] AC kelas sudah diperbaiki', 'Aliran udara AC sebelumnya lemah saat perkuliahan.', 'B11', 2, '205', 'SELESAI', 'SEDANG', 'budi.santoso@example.invalid', 'budi.santoso@example.invalid', 29, TRUE);
-CALL isi_laporan_demo_um('rizky.pratama@example.invalid', '[Demo] Keran bocor menunggu penugasan', 'Keran terus menetes meskipun sudah ditutup.', 'D10', 1, 'Toilet', 'MENUNGGU_PENUGASAN', NULL, NULL, NULL, 4, FALSE);
-CALL isi_laporan_demo_um('rizky.pratama@example.invalid', '[Demo] Panel listrik perlu tindak lanjut', 'Petugas menemukan bagian panel listrik terbuka dan meminta dukungan teknisi.', 'D10', 1, '105', 'PERLU_TINDAK_LANJUT', 'KRITIS', 'budi.santoso@example.invalid', 'budi.santoso@example.invalid', 9, FALSE);
-CALL isi_laporan_demo_um('rizky.pratama@example.invalid', '[Demo] Pendingin dialihkan ke Dimas', 'Unit pendingin berhenti total dan ruang perkuliahan tidak dapat digunakan.', 'D10', 2, '208', 'DIKERJAKAN', 'TINGGI', 'budi.santoso@example.invalid', 'dimas@example.invalid', 17, FALSE);
-CALL isi_laporan_demo_um('alya.rahma@example.invalid', '[Demo] Kursi retak menunggu verifikasi', 'Sandaran kursi retak di dekat sambungan.', 'D2', 3, '301', 'MENUNGGU_VERIFIKASI', NULL, NULL, NULL, 37, FALSE);
-CALL isi_laporan_demo_um('alya.rahma@example.invalid', '[Demo] AC ruang 302 sudah berfungsi', 'AC ruang 302 tidak mendinginkan ruangan dengan merata.', 'D2', 3, '302', 'SELESAI', 'SEDANG', 'dimas@example.invalid', 'dimas@example.invalid', 76, TRUE);
+CALL isi_laporan_demo_um('nadia@example.invalid', 'Lampu koridor mati', 'Lampu padam sejak pagi dan koridor menjadi gelap.', 'B11', 2, 'Koridor', 'MENUNGGU_VERIFIKASI', NULL, NULL, NULL, 2, FALSE);
+CALL isi_laporan_demo_um('nadia@example.invalid', 'AC kelas belum diperiksa', 'AC menyala tetapi udara tetap hangat saat kelas penuh.', 'B11', 2, '204', 'DITUGASKAN', NULL, NULL, 'budi.santoso@example.invalid', 7, FALSE);
+CALL isi_laporan_demo_um('nadia@example.invalid', 'Kabel terbuka sedang ditangani', 'Teknisi menemukan kabel terbuka. Area sudah dibatasi dan penanganan langsung berjalan.', 'B11', 2, 'Gudang', 'DIKERJAKAN', 'KRITIS', 'budi.santoso@example.invalid', 'budi.santoso@example.invalid', 13, FALSE);
+CALL isi_laporan_demo_um('nadia@example.invalid', 'Kursi longgar perlu suku cadang', 'Satu kursi masih longgar. Baut pengganti belum tersedia.', 'B11', 2, '203', 'PERLU_TINDAK_LANJUT', 'RENDAH', 'rudi@example.invalid', 'rudi@example.invalid', 23, FALSE);
+CALL isi_laporan_demo_um('nadia@example.invalid', 'AC kelas sudah diperbaiki', 'Aliran udara AC sebelumnya lemah saat perkuliahan.', 'B11', 2, '205', 'SELESAI', 'SEDANG', 'budi.santoso@example.invalid', 'budi.santoso@example.invalid', 29, TRUE);
+CALL isi_laporan_demo_um('rizky.pratama@example.invalid', 'Keran bocor menunggu penugasan', 'Keran terus menetes meskipun sudah ditutup.', 'D10', 1, 'Toilet', 'MENUNGGU_PENUGASAN', NULL, NULL, NULL, 4, FALSE);
+CALL isi_laporan_demo_um('rizky.pratama@example.invalid', 'Panel listrik perlu tindak lanjut', 'Petugas menemukan bagian panel listrik terbuka dan meminta dukungan teknisi.', 'D10', 1, '105', 'PERLU_TINDAK_LANJUT', 'KRITIS', 'budi.santoso@example.invalid', 'budi.santoso@example.invalid', 9, FALSE);
+CALL isi_laporan_demo_um('rizky.pratama@example.invalid', 'Pendingin dialihkan ke Dimas', 'Unit pendingin berhenti total dan ruang perkuliahan tidak dapat digunakan.', 'D10', 2, '208', 'DIKERJAKAN', 'TINGGI', 'budi.santoso@example.invalid', 'dimas@example.invalid', 17, FALSE);
+CALL isi_laporan_demo_um('alya.rahma@example.invalid', 'Kursi retak menunggu verifikasi', 'Sandaran kursi retak di dekat sambungan.', 'D2', 3, '301', 'MENUNGGU_VERIFIKASI', NULL, NULL, NULL, 37, FALSE);
+CALL isi_laporan_demo_um('alya.rahma@example.invalid', 'AC ruang 302 sudah berfungsi', 'AC ruang 302 tidak mendinginkan ruangan dengan merata.', 'D2', 3, '302', 'SELESAI', 'SEDANG', 'dimas@example.invalid', 'dimas@example.invalid', 76, TRUE);
 UPDATE pengguna p SET p.sibuk = EXISTS (
     SELECT 1 FROM tugas_perbaikan t WHERE t.petugas_id = p.id AND t.status <> 'SELESAI'
-) WHERE p.peran = 'PETUGAS' AND p.kontak IN ('budi.santoso@example.invalid', 'dimas@example.invalid', 'rudi@example.invalid');
+) WHERE p.peran = 'PETUGAS' AND p.email IN ('budi.santoso@example.invalid', 'dimas@example.invalid', 'rudi@example.invalid');
 COMMIT;
 DROP PROCEDURE isi_laporan_demo_um;

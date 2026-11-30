@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/shell :: head('Masuk')}"></head>
+<head th:replace="~{fragments/shell :: head(${daftar ? 'Daftar akun mahasiswa' : 'Masuk'})}"></head>
 <body class="publik halaman-masuk">
   <a class="lompat" href="#main">Lewati ke konten</a>
   <svg th:replace="~{fragments/shell :: ikon}"></svg>
@@ -8,21 +8,35 @@
   <main id="main" class="masuk-bagi">
     <section class="masuk-form" aria-labelledby="judul-masuk">
       <a th:replace="~{fragments/shell :: kembali('/', 'Beranda')}"></a>
-      <h1 id="judul-masuk">Masuk ke UM Peduli</h1>
-      <p class="kartu-sub">Gunakan email kampus atau NIM Anda.</p>
-      <form th:action="@{/login}" method="post" novalidate data-validasi>
+      <h1 id="judul-masuk" th:text="${daftar ? 'Daftar akun mahasiswa' : 'Masuk ke UM Peduli'}">Masuk ke UM Peduli</h1>
+      <p class="kartu-sub" th:if="${!daftar and param.terdaftar != null}" role="status">Akun berhasil dibuat. Masuk dengan kata sandi yang baru Anda buat.</p>
+      <form th:action="${daftar} ? @{/daftar} : @{/login}" method="post" novalidate data-validasi>
         <div class="field" th:classappend="${kesalahan != null} ? 'field-galat'">
-          <label for="identitas">Email kampus atau NIM</label>
-          <input id="identitas" class="input" name="identitas" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"
-                 maxlength="150" required th:value="${identitas}" placeholder="nama@students.um.ac.id"
-                 data-pesan="Isi email kampus atau NIM untuk masuk."
-                 aria-describedby="identitas-bantuan identitas-galat" th:attr="aria-invalid=${kesalahan != null}">
-          <p id="identitas-bantuan" class="bantuan-field">NIM terdiri dari 12 digit angka.</p>
-          <p id="identitas-galat" class="galat-field" aria-live="polite"><span th:if="${kesalahan != null}" th:text="${kesalahan}"></span></p>
+          <label for="email">Email kampus</label>
+          <input id="email" class="input" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false"
+                 maxlength="150" required th:value="${email}" placeholder="nama@students.um.ac.id"
+                 data-pesan="Isi email kampus yang valid."
+                 aria-describedby="email-galat" th:attr="aria-invalid=${kesalahan != null}">
+          <p id="email-galat" class="galat-field" aria-live="polite"><span th:if="${kesalahan != null}" th:text="${kesalahan}"></span></p>
         </div>
-        <button class="tombol tombol-utama tombol-penuh" type="submit" data-memproses="Memeriksa…"><svg class="ikon ikon-kecil" aria-hidden="true" focusable="false"><use href="#i-panah"/></svg>Masuk</button>
+        <div class="field">
+          <label for="password">Kata sandi</label>
+          <input id="password" class="input" name="password" type="password" required maxlength="128"
+                 th:attr="minlength=${daftar ? 12 : null}, autocomplete=${daftar ? 'new-password' : 'current-password'}, aria-describedby=${daftar ? 'password-bantuan password-galat' : 'password-galat'}"
+                 th:data-pesan="${daftar ? 'Isi kata sandi dengan 12 sampai 128 karakter.' : 'Isi kata sandi untuk masuk.'}">
+          <p id="password-bantuan" class="bantuan-field" th:if="${daftar}">Gunakan 12 sampai 128 karakter.</p>
+          <p id="password-galat" class="galat-field" aria-live="polite"></p>
+        </div>
+        <div class="field" th:if="${daftar}">
+          <label for="konfirmasiPassword">Konfirmasi kata sandi</label>
+          <input id="konfirmasiPassword" class="input" name="konfirmasiPassword" type="password" required maxlength="128"
+                 autocomplete="new-password" data-pesan="Ulangi kata sandi Anda." aria-describedby="konfirmasi-galat">
+          <p id="konfirmasi-galat" class="galat-field" aria-live="polite"></p>
+        </div>
+        <button class="tombol tombol-utama tombol-penuh" type="submit" data-memproses="Memeriksa…"><svg class="ikon ikon-kecil" aria-hidden="true" focusable="false"><use href="#i-panah"/></svg><span th:text="${daftar ? 'Daftar' : 'Masuk'}">Masuk</span></button>
       </form>
-      <p class="catatan-demo">Mode demo akademik · Masuk tanpa kata sandi</p>
+      <p class="catatan-akun" th:unless="${daftar}">Mahasiswa baru? <a class="tautan" th:href="@{/daftar}">Daftar akun</a></p>
+      <p class="catatan-akun" th:if="${daftar}">Sudah punya akun? <a class="tautan" th:href="@{/login}">Masuk</a></p>
     </section>
     <figure class="masuk-foto">
       <img th:src="@{/images/kampus-1.webp}" alt="Gedung kampus UM dilihat dari atas" fetchpriority="high">

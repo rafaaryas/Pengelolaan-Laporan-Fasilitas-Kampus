@@ -3,7 +3,7 @@
 
 | Peran | Halaman GET | Aksi POST |
 | --- | --- | --- |
-| Publik | `/`, `/login`, `/bantuan`, `/akses-ditolak` | `/login` |
+| Publik | `/`, `/login`, `/daftar`, `/bantuan`, `/akses-ditolak` | `/login`, `/daftar` |
 | Semua yang sudah masuk | | `/logout` |
 | Mahasiswa | `/mahasiswa`, `/mahasiswa/laporan`, `/mahasiswa/laporan/baru`, `/mahasiswa/laporan/{id}` | `/mahasiswa/laporan` |
 | Admin | `/admin`, `/admin/kasus`, `/admin/kasus/{id}`, `/admin/petugas` | `/admin/kasus/{id}/verifikasi`, `/admin/kasus/{id}/penugasan`, `/admin/kasus/{id}/tindak-lanjut`, `/admin/kasus/{id}/laporan/{laporanId}/pisahkan`, `/admin/petugas` |
@@ -11,8 +11,9 @@
 
 ## Masuk dan proteksi route
 
-- `/admin/**` hanya untuk peran ADMIN, `/petugas/**` hanya PETUGAS, `/mahasiswa/**` hanya MAHASISWA. Beranda, `/login`, halaman galat, dan aset statis bersifat publik.
-- `POST /login` menerima satu kolom `identitas`. Email dinormalisasi (trim, huruf kecil) lalu dicari di kolom `pengguna.kontak`. NIM harus 12 digit dan dicari di kolom `pengguna.nim`. Masukan valid yang tidak terdaftar membuat akun mahasiswa baru. Peran admin dan petugas hanya berasal dari data.
+- `/admin/**` hanya untuk peran ADMIN, `/petugas/**` hanya PETUGAS, `/mahasiswa/**` hanya MAHASISWA. Beranda, `/login`, `/daftar`, halaman galat, dan aset statis bersifat publik.
+- `POST /login` menerima `email` dan `password`. Email dinormalisasi lalu dicari di `pengguna.email`. `KataSandi` memverifikasi password terhadap `Pengguna.passwordHash` sebelum Spring Security menyimpan sesi.
+- `POST /daftar` membuat akun mahasiswa baru setelah memeriksa email dan konfirmasi kata sandi. Admin memasukkan kata sandi awal petugas pada `POST /admin/petugas`. Akun yang sudah ada bisa diberi kata sandi awal melalui konfigurasi startup.
 - Setelah masuk, identitas disimpan di `SecurityContext` sesi Spring Security, ID sesi diganti, dan token CSRF diperbarui. Halaman transisi singkat menampilkan "Masuk sebagai …" lalu mengarah ke halaman yang diminta sebelum masuk, atau ke beranda peran.
 - Pengguna yang sudah masuk lalu membuka `/login` diarahkan ke ruang kerjanya. Akses ke ruang kerja peran lain menampilkan halaman 403.
 - Pemilih akun demo lama (`/mahasiswa/identitas`, `/petugas/identitas`) sudah dihapus.

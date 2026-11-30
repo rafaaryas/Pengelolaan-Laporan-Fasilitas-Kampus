@@ -1,7 +1,7 @@
 
 # Arsitektur aplikasi
 
-Spring MVC menerima request dan mengembalikan halaman Thymeleaf. Controller menangani binding form, validasi, identitas pengguna yang masuk, dan redirect. Paket `security` berisi `SecurityConfig` (aturan route per peran), `PenentuPeran` (email/NIM ke peran), `AkunMasuk` (principal sesi), dan `PembatasPercobaanMasuk`. `SistemPelaporan` mengoordinasikan transaksi perubahan data. `PantauanPelaporan` menyediakan pembacaan untuk dashboard, daftar, dan detail. Repository menggunakan Spring Data JPA dan basis data MySQL. Relasi yang dibutuhkan template dimuat sebelum transaksi pembacaan berakhir.
+Spring MVC menerima request dan mengembalikan halaman Thymeleaf. Controller menangani binding form, validasi, identitas pengguna yang masuk, dan redirect. `PenentuPeran` memeriksa kredensial lewat `KataSandi`, lalu membuat `AkunMasuk` untuk sesi. `SecurityConfig` mengatur akses per peran. `SistemPelaporan` mengoordinasikan transaksi perubahan data. `PantauanPelaporan` menyediakan pembacaan untuk dashboard, daftar, dan detail. Repository menggunakan Spring Data JPA dan basis data MySQL. Relasi yang dibutuhkan template dimuat sebelum transaksi pembacaan berakhir.
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,7 @@ flowchart LR
 
 | Tabel | Isi |
 | --- | --- |
-| `pengguna` | Mahasiswa, admin, dan petugas dengan discriminator `peran`. `kontak` berisi email (unik, huruf kecil), `nim` unik untuk mahasiswa (V3). Keahlian, jadwal, dan kesibukan tersedia untuk petugas. |
+| `pengguna` | Mahasiswa, admin, dan petugas dengan discriminator `peran`. `email` bersifat unik (V106). `password_hash` menyimpan hash PBKDF2 (V105). `nim` bersifat unik untuk data mahasiswa (V3). Keahlian, jadwal, dan kesibukan tersedia untuk petugas. |
 | `fasilitas` | Jenis, gedung, ruang, jumlah unit, dan kondisi. |
 | `laporan_kerusakan` | Satu pengiriman mahasiswa, terkait fasilitas dan kasus. |
 | `kasus_kerusakan` | Sekumpulan laporan terkait, status, hasil verifikasi, dan alasan prioritas. |

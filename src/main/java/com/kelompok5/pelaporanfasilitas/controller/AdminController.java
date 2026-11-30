@@ -143,9 +143,10 @@ public class AdminController {
 
     @PostMapping("/petugas")
     String tambahPetugas(@RequestParam(defaultValue = "") String nama, @RequestParam(defaultValue = "") String email,
-                         @RequestParam(required = false) Keahlian bidang, RedirectAttributes flash) {
+                         @RequestParam(required = false) Keahlian bidang, @RequestParam(defaultValue = "") String password,
+                         RedirectAttributes flash) {
         try {
-            sistem.tambahPetugas(nama, email, bidang);
+            sistem.tambahPetugas(nama, email, bidang, password);
             flash.addFlashAttribute("sukses", "Petugas " + nama.strip() + " ditambahkan.");
         } catch (IllegalArgumentException | IllegalStateException e) {
             flash.addFlashAttribute("kesalahan", e.getMessage());

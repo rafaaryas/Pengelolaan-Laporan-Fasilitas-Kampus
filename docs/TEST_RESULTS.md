@@ -14,7 +14,7 @@ Dijalankan dengan JDK 21, Maven Wrapper, Playwright Chromium, dan MySQL 8.4 pada
 | Layout | 15 halaman diperiksa pada 320, 375, 390, 430, 768, 1024, 1366, 1440, dan 1920 px. Tidak ditemukan luapan horizontal melewati toleransi 2 px atau galat JavaScript halaman pada putaran terakhir. |
 | Persistensi | Flyway V101 tervalidasi pada MySQL. Data awal 248 laporan dan hasil pengujian sebelumnya tetap tersedia setelah restart QA. |
 
-Buka URL demo yang ingin diuji dalam sesi Playwright CLI, lalu jalankan `playwright-cli -s=kampus-qa run-code --filename=./scripts/test-browser-demo.js`. Skrip memakai origin tab aktif, membuat dua laporan uji, dan menyimpan tangkapan layar ke `target/qa-screens`. Gunakan skema demo khusus pengujian.
+Buka URL demo yang ingin diuji dalam sesi Playwright CLI, lalu jalankan `playwright-cli -s=kampus-qa run-code --filename=./scripts/test-browser-demo.js`. Skrip memakai origin tab aktif, membuat dua laporan uji, dan menyimpan tangkapan layar ke `target/qa-screens`. Gunakan skema demo khusus pengujian. Aktifkan akun Nadia, Rizky, admin, Budi Santoso, dan Dimas di skema itu dengan kata sandi fixture `khusus-fixture-tes-27` sebelum menjalankan skrip.
 
 ## Tema relate.so dan alur layar acuan · 24 November 2026
 

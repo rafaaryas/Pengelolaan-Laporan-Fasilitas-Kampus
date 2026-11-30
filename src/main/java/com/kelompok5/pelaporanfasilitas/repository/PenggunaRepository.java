@@ -6,7 +6,9 @@ import jakarta.persistence.LockModeType;
 import com.kelompok5.pelaporanfasilitas.model.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface PenggunaRepository extends JpaRepository<Pengguna, Long> {
     @Query("select m from Mahasiswa m order by m.id")
@@ -18,11 +20,13 @@ public interface PenggunaRepository extends JpaRepository<Pengguna, Long> {
     @Query("select a from Admin a order by a.id")
     List<Admin> adminDemo();
 
-    @Query("select p from Pengguna p where lower(p.kontak) = lower(:email)")
+    @Query("select p from Pengguna p where lower(p.email) = lower(:email)")
     Optional<Pengguna> cariEmail(String email);
 
-    @Query("select m from Mahasiswa m where m.nim = :nim")
-    Optional<Mahasiswa> cariNim(String nim);
+    @Transactional
+    @Modifying
+    @Query("update Pengguna p set p.passwordHash = :hash where p.id = :id and p.passwordHash is null")
+    int isiPasswordAwal(long id, String hash);
 
     @Query("select count(p) from Petugas p")
     long jumlahPetugas();

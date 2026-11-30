@@ -7,6 +7,7 @@ import java.util.Optional;
 import com.kelompok5.pelaporanfasilitas.exception.DataTidakDitemukan;
 import com.kelompok5.pelaporanfasilitas.model.*;
 import com.kelompok5.pelaporanfasilitas.repository.*;
+import com.kelompok5.pelaporanfasilitas.security.KataSandi;
 import com.kelompok5.pelaporanfasilitas.service.prioritas.StrategiPrioritas;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -22,9 +23,11 @@ public class SistemPelaporan {
     private final TugasRepository tugas;
     private final StrategiPrioritas strategi;
     private final Clock jam;
+    private final KataSandi kataSandi;
 
     public SistemPelaporan(PenggunaRepository pengguna, FasilitasRepository fasilitas, KasusRepository kasus,
-                           LaporanRepository laporan, TugasRepository tugas, StrategiPrioritas strategi, Clock jam) {
+                           LaporanRepository laporan, TugasRepository tugas, StrategiPrioritas strategi, Clock jam,
+                           KataSandi kataSandi) {
         this.pengguna = pengguna;
         this.fasilitas = fasilitas;
         this.kasus = kasus;
@@ -32,6 +35,7 @@ public class SistemPelaporan {
         this.tugas = tugas;
         this.strategi = strategi;
         this.jam = jam;
+        this.kataSandi = kataSandi;
     }
 
     public long prosesLaporan(long mahasiswaId, long fasilitasId, JenisKerusakan jenis, String deskripsi) {
@@ -148,14 +152,14 @@ public class SistemPelaporan {
         perbaruiSetelahSelesai(pekerjaan, pelaksana);
     }
 
-    public long tambahPetugas(String nama, String email, Keahlian bidang) {
-        String kontak = email == null ? "" : email.strip().toLowerCase(java.util.Locale.ROOT);
-        if (!kontak.matches("^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,24}$")) {
+    public long tambahPetugas(String nama, String email, Keahlian bidang, String password) {
+        String emailNormal = email == null ? "" : email.strip().toLowerCase(java.util.Locale.ROOT);
+        if (!emailNormal.matches("^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,24}$")) {
             throw new IllegalArgumentException("Isi email petugas yang valid, misalnya nama@um.ac.id.");
         }
-        if (pengguna.cariEmail(kontak).isPresent()) throw new IllegalArgumentException("Email ini sudah dipakai akun lain.");
+        if (pengguna.cariEmail(emailNormal).isPresent()) throw new IllegalArgumentException("Email ini sudah dipakai akun lain.");
         String kode = String.format("PTG-%03d", pengguna.jumlahPetugas() + 1);
-        return pengguna.save(Petugas.baru(nama, kontak, bidang, kode)).getId();
+        return pengguna.save(Petugas.baru(nama, emailNormal, bidang, kode, kataSandi.hashBaru(password))).getId();
     }
 
     private void perbaruiSetelahSelesai(TugasPerbaikan pekerjaan, Petugas pelaksana) {

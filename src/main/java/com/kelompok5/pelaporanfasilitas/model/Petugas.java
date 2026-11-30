@@ -18,8 +18,8 @@ public class Petugas extends Pengguna {
 
     protected Petugas() {}
 
-    private Petugas(String nama, String email, Keahlian keahlian, String kode) {
-        super(nama, email);
+    private Petugas(String nama, String email, Keahlian keahlian, String kode, String passwordHash) {
+        super(nama, email, passwordHash);
         this.keahlian = keahlian;
         this.kode = kode;
         this.jamMulai = LocalTime.MIDNIGHT;
@@ -27,11 +27,11 @@ public class Petugas extends Pengguna {
     }
 
     /** Petugas baru dari halaman admin. Jam kerja awal 24 jam. */
-    public static Petugas baru(String nama, String email, Keahlian keahlian, String kode) {
+    public static Petugas baru(String nama, String email, Keahlian keahlian, String kode, String passwordHash) {
         if (nama == null || nama.isBlank()) throw new IllegalArgumentException("Isi nama petugas.");
         if (email == null || email.isBlank()) throw new IllegalArgumentException("Isi email petugas.");
         if (keahlian == null) throw new IllegalArgumentException("Pilih bidang petugas.");
-        return new Petugas(nama.strip(), email, keahlian, kode);
+        return new Petugas(nama.strip(), email, keahlian, kode, passwordHash);
     }
 
     @Override

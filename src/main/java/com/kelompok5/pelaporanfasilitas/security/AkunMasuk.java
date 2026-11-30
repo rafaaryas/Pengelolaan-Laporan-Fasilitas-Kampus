@@ -8,7 +8,7 @@ import com.kelompok5.pelaporanfasilitas.model.*;
  * Identitas yang disimpan di konteks Spring Security setelah masuk.
  * Hanya berisi data ringkas agar aman diserialisasi ke sesi.
  */
-public record AkunMasuk(long id, String nama, Peran peran, String identitas) implements Principal, Serializable {
+public record AkunMasuk(long id, String nama, Peran peran, String email) implements Principal, Serializable {
 
     public enum Peran {
         MAHASISWA("Mahasiswa", "/mahasiswa"),
@@ -28,18 +28,18 @@ public record AkunMasuk(long id, String nama, Peran peran, String identitas) imp
         public String authority() { return "ROLE_" + name(); }
     }
 
-    public static AkunMasuk dari(Pengguna pengguna, String identitas) {
+    public static AkunMasuk dari(Pengguna pengguna) {
         Peran peran = switch (pengguna) {
             case Admin ignored -> Peran.ADMIN;
             case Petugas ignored -> Peran.PETUGAS;
             case Mahasiswa ignored -> Peran.MAHASISWA;
             default -> throw new IllegalStateException("Peran pengguna tidak dikenal.");
         };
-        return new AkunMasuk(pengguna.getId(), pengguna.getNama(), peran, identitas);
+        return new AkunMasuk(pengguna.getId(), pengguna.getNama(), peran, pengguna.getEmail());
     }
 
     public String beranda() { return peran.getBeranda(); }
 
     @Override
-    public String getName() { return identitas; }
+    public String getName() { return email; }
 }

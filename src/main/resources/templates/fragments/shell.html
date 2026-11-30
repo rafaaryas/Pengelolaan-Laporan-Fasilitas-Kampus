@@ -78,7 +78,7 @@
             <span class="sr-only">Menu akun</span>
           </button>
           <div class="pop-panel pop-menu" id="pop-pengguna" hidden>
-            <p class="pop-akun"><strong th:text="${profil.nama}"></strong><small th:text="${akunMasuk.identitas}"></small></p>
+            <p class="pop-akun"><strong th:text="${profil.nama}"></strong><small th:text="${akunMasuk.email}"></small></p>
             <a class="pop-item hanya-sempit" th:href="@{/bantuan}"><svg class="ikon" aria-hidden="true"><use href="#i-bantuan"/></svg>Pusat bantuan</a>
             <form th:action="@{/logout}" method="post">
               <input type="hidden" name="lanjut" value="login">

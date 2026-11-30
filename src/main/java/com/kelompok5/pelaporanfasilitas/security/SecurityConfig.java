@@ -31,7 +31,7 @@ public class SecurityConfig {
                         .requestMatchers("/petugas/**").hasRole("PETUGAS")
                         .requestMatchers("/mahasiswa/**").hasRole("MAHASISWA")
                         .requestMatchers("/berkas/**").authenticated()
-                        // Beranda, /login, /akses-ditolak, /error, dan aset statis bersifat publik.
+                        // Beranda, login, pendaftaran, halaman galat, dan aset statis bersifat publik.
                         .anyRequest().permitAll())
                 .csrf(c -> c.csrfTokenRepository(csrf))
                 .securityContext(s -> s.securityContextRepository(konteks))

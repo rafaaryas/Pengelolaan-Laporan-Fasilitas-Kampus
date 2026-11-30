@@ -5,6 +5,7 @@ import com.kelompok5.pelaporanfasilitas.model.Mahasiswa;
 import com.kelompok5.pelaporanfasilitas.repository.PenggunaRepository;
 import com.kelompok5.pelaporanfasilitas.security.AkunMasuk.Peran;
 import com.kelompok5.pelaporanfasilitas.security.PembatasPercobaanMasuk;
+import com.kelompok5.pelaporanfasilitas.security.PenentuPeran;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,6 +19,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static com.kelompok5.pelaporanfasilitas.Masuk.PASSWORD_FIXTURE;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -29,16 +32,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class LoginTest {
     @Autowired private MockMvc mvc;
     @Autowired private PenggunaRepository pengguna;
+    @Autowired private PenentuPeran penentu;
 
     @ParameterizedTest
     @CsvSource({
             "admin@example.invalid, ADMIN, /admin",
             "'  DIMAS@Example.Invalid ', PETUGAS, /petugas",
             "andi@example.invalid, MAHASISWA, /mahasiswa",
-            "240535600102, MAHASISWA, /mahasiswa"})
-    void peranDitentukanDariDataPengguna(String identitas, Peran peran, String beranda) throws Exception {
+            "budi@example.invalid, MAHASISWA, /mahasiswa"})
+    void peranDitentukanDariDataPengguna(String email, Peran peran, String beranda) throws Exception {
         var sesi = new MockHttpSession();
-        mvc.perform(post("/login").session(sesi).with(csrf()).param("identitas", identitas))
+        mvc.perform(post("/login").session(sesi).with(csrf()).param("email", email).param("password", PASSWORD_FIXTURE))
                 .andExpect(status().isOk()).andExpect(view().name("masuk-berhasil"))
                 .andExpect(model().attribute("tujuan", beranda))
                 .andExpect(content().string(containsString("Masuk sebagai")));
@@ -47,26 +51,34 @@ class LoginTest {
     }
 
     @Test
-    void nimTerdaftarMembukaAkunMahasiswaYangSama() throws Exception {
-        var sesi = Masuk.sebagai(mvc, "240535600101");
-        assertEquals("Andi", Masuk.akun(sesi).nama());
+    void nimTerdaftarDitolakUntukMasukDanDaftar() throws Exception {
+        var andi = assertInstanceOf(Mahasiswa.class, pengguna.cariEmail("andi@example.invalid").orElseThrow());
+        assertEquals("240535600101", andi.getNim());
+        mvc.perform(post("/login").with(csrf()).param("email", andi.getNim()).param("password", PASSWORD_FIXTURE))
+                .andExpect(status().is(422)).andExpect(request().sessionAttributeDoesNotExist("SPRING_SECURITY_CONTEXT"));
+        long sebelum = pengguna.count();
+        mvc.perform(post("/daftar").with(csrf()).param("email", "240535699999")
+                        .param("password", PASSWORD_FIXTURE).param("konfirmasiPassword", PASSWORD_FIXTURE))
+                .andExpect(status().is(422)).andExpect(content().string(containsString("Gunakan email yang valid")));
+        assertEquals(sebelum, pengguna.count());
+        assertEquals(andi.getId(), Masuk.akun(Masuk.sebagai(mvc, andi.getEmail())).id());
     }
 
     @Test
     void emailBerdomainAdminTanpaDataTetapMenjadiMahasiswaBaru() throws Exception {
         long sebelum = pengguna.count();
-        var sesi = Masuk.sebagai(mvc, "yy@admin.com");
+        var sesi = Masuk.daftarSebagaiMahasiswa(mvc, "yy@admin.com");
         var akun = Masuk.akun(sesi);
         assertEquals(Peran.MAHASISWA, akun.peran());
         assertEquals(sebelum + 1, pengguna.count());
         assertInstanceOf(Mahasiswa.class, pengguna.findById(akun.id()).orElseThrow());
         mvc.perform(get("/admin").session(sesi)).andExpect(status().isForbidden()).andExpect(forwardedUrl("/akses-ditolak"));
-        mvc.perform(get("/petugas").session(Masuk.sebagai(mvc, "aa@petugas.com"))).andExpect(status().isForbidden());
+        mvc.perform(get("/petugas").session(Masuk.daftarSebagaiMahasiswa(mvc, "aa@petugas.com"))).andExpect(status().isForbidden());
     }
 
     @Test
     void akunMahasiswaBaruBisaMelaporDanHanyaMelihatMiliknya() throws Exception {
-        var baru = Masuk.sebagai(mvc, "rafa.arya@students.um.ac.id");
+        var baru = Masuk.daftarSebagaiMahasiswa(mvc, "rafa.arya@students.um.ac.id");
         assertEquals("Rafa Arya", Masuk.akun(baru).nama());
         byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0x10, 'J', 'F', 'I', 'F'};
         var foto = new MockMultipartFile("foto", "kursi.jpg", "image/jpeg", jpeg);
@@ -95,28 +107,88 @@ class LoginTest {
     }
 
     @Test
-    void nimBaruMembuatSatuAkunDanDipakaiUlang() throws Exception {
-        long pertama = Masuk.akun(Masuk.sebagai(mvc, "240535699999")).id();
-        long kedua = Masuk.akun(Masuk.sebagai(mvc, " 2405 3569 9999 ")).id();
-        assertEquals(pertama, kedua);
-        assertEquals("240535699999", ((Mahasiswa) pengguna.findById(pertama).orElseThrow()).getNim());
+    void akunBaruMasukDenganEmailDanPunyaHashUnik() throws Exception {
+        var sesi = Masuk.daftarSebagaiMahasiswa(mvc, "mahasiswa-baru@example.invalid");
+        var mahasiswa = assertInstanceOf(Mahasiswa.class, pengguna.findById(Masuk.akun(sesi).id()).orElseThrow());
+        assertEquals("mahasiswa-baru@example.invalid", mahasiswa.getEmail());
+        assertEquals(mahasiswa.getEmail(), Masuk.akun(sesi).email());
+        assertEquals(mahasiswa.getId(), Masuk.akun(Masuk.sebagai(mvc, "  MAHASISWA-BARU@example.invalid ")).id());
+        assertNotNull(mahasiswa.getPasswordHash());
+        assertNotEquals(PASSWORD_FIXTURE, mahasiswa.getPasswordHash());
+        assertNotEquals(pengguna.cariEmail("andi@example.invalid").orElseThrow().getPasswordHash(), mahasiswa.getPasswordHash());
+    }
+
+    @Test
+    void kredensialTidakSahTidakMembuatSesiAtauAkun() throws Exception {
+        long sebelum = pengguna.count();
+        for (String email : new String[]{"admin@example.invalid", "akun-baru@example.invalid", "raka@example.invalid"}) {
+            mvc.perform(post("/login").with(csrf()).param("email", email).param("password", "salah-untuk-tes"))
+                    .andExpect(status().is(422)).andExpect(view().name("login"))
+                    .andExpect(content().string(containsString("Email atau kata sandi tidak sesuai.")))
+                    .andExpect(content().string(not(containsString("salah-untuk-tes"))))
+                    .andExpect(request().sessionAttributeDoesNotExist("SPRING_SECURITY_CONTEXT"));
+        }
+        mvc.perform(post("/login").with(csrf()).param("email", "admin@example.invalid"))
+                .andExpect(status().is(422)).andExpect(request().sessionAttributeDoesNotExist("SPRING_SECURITY_CONTEXT"));
+        assertEquals(sebelum, pengguna.count());
+    }
+
+    @Test
+    void pendaftaranButuhKonfirmasiDanTidakMengambilAlihAkunLama() throws Exception {
+        mvc.perform(get("/daftar")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("action=\"/daftar\"")))
+                .andExpect(content().string(containsString("name=\"konfirmasiPassword\"")));
+        mvc.perform(post("/daftar").param("email", "baru@example.invalid")).andExpect(status().isForbidden());
+        mvc.perform(post("/daftar").with(csrf()).param("email", "baru@example.invalid")
+                        .param("password", PASSWORD_FIXTURE).param("konfirmasiPassword", "konfirmasi-tes-berbeda"))
+                .andExpect(status().is(422)).andExpect(content().string(containsString("Konfirmasi kata sandi harus sama.")));
+        mvc.perform(post("/daftar").with(csrf()).param("email", "baru@example.invalid")
+                        .param("password", "pendek").param("konfirmasiPassword", "pendek"))
+                .andExpect(status().is(422)).andExpect(content().string(containsString("12 sampai 128 karakter")));
+        assertTrue(pengguna.cariEmail("baru@example.invalid").isEmpty());
+        mvc.perform(post("/daftar").with(csrf()).param("email", "raka@example.invalid")
+                        .param("password", PASSWORD_FIXTURE).param("konfirmasiPassword", PASSWORD_FIXTURE))
+                .andExpect(status().is(422)).andExpect(content().string(containsString("Email sudah terdaftar.")));
+        assertNull(pengguna.cariEmail("raka@example.invalid").orElseThrow().getPasswordHash());
+    }
+
+    @Test
+    void aktivasiAwalMempertahankanAkunDanHashPadaStartupBerikutnya() throws Exception {
+        var sinta = pengguna.cariEmail("sinta@example.invalid").orElseThrow();
+        assertNotNull(sinta.getPasswordHash());
+        penentu.siapkanPasswordAwal("sinta@example.invalid", "nilai-tes-yang-berbeda");
+        assertEquals(sinta.getPasswordHash(), pengguna.cariEmail("sinta@example.invalid").orElseThrow().getPasswordHash());
+        assertEquals(sinta.getId(), Masuk.akun(Masuk.sebagai(mvc, "sinta@example.invalid")).id());
+    }
+
+    @Test
+    void petugasBaruMasukDenganKataSandiYangDiisiAdmin() throws Exception {
+        var admin = Masuk.sebagai(mvc, "admin@example.invalid");
+        mvc.perform(post("/admin/petugas").session(admin).with(csrf()).param("nama", "Petugas Tes")
+                        .param("email", "petugas-baru@example.invalid").param("bidang", "PERABOT"))
+                .andExpect(status().is3xxRedirection()).andExpect(flash().attributeExists("kesalahan"));
+        assertTrue(pengguna.cariEmail("petugas-baru@example.invalid").isEmpty());
+        mvc.perform(post("/admin/petugas").session(admin).with(csrf()).param("nama", "Petugas Tes")
+                        .param("email", "petugas-baru@example.invalid").param("bidang", "PERABOT").param("password", PASSWORD_FIXTURE))
+                .andExpect(status().is3xxRedirection()).andExpect(flash().attributeExists("sukses"));
+        assertEquals(Peran.PETUGAS, Masuk.akun(Masuk.sebagai(mvc, "petugas-baru@example.invalid")).peran());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "   ", "bukan-email", "12345", "1234567890123", "andi@", "<script>@x.id"})
-    void masukanTidakValidMenampilkanPesanDanMempertahankanIsian(String identitas) throws Exception {
-        mvc.perform(post("/login").with(csrf()).param("identitas", identitas))
+    void masukanTidakValidMenampilkanPesanDanMempertahankanIsian(String email) throws Exception {
+        mvc.perform(post("/login").with(csrf()).param("email", email))
                 .andExpect(status().is(422)).andExpect(view().name("login"))
                 .andExpect(model().attributeExists("kesalahan"))
                 .andExpect(content().string(containsString("aria-invalid=\"true\"")));
-        mvc.perform(post("/login").with(csrf()).param("identitas", "bukan-email"))
+        mvc.perform(post("/login").with(csrf()).param("email", "bukan-email"))
                 .andExpect(content().string(containsString("value=\"bukan-email\"")))
-                .andExpect(content().string(containsString("NIM 12 digit")));
+                .andExpect(content().string(containsString("Gunakan email yang valid")));
     }
 
     @Test
     void formLoginMembutuhkanCsrf() throws Exception {
-        mvc.perform(post("/login").param("identitas", "admin@example.invalid")).andExpect(status().isForbidden());
+        mvc.perform(post("/login").param("email", "admin@example.invalid")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -124,7 +196,8 @@ class LoginTest {
         var sesi = new MockHttpSession();
         String sebelum = sesi.getId();
         // Tiru browser yang mengirim cookie JSESSIONID milik sesi tersebut.
-        var hasil = mvc.perform(post("/login").session(sesi).with(csrf()).param("identitas", "admin@example.invalid")
+        var hasil = mvc.perform(post("/login").session(sesi).with(csrf()).param("email", "admin@example.invalid")
+                        .param("password", PASSWORD_FIXTURE)
                         .with(r -> { r.setRequestedSessionId(sebelum); r.setRequestedSessionIdValid(true); r.setRequestedSessionIdFromCookie(true); return r; }))
                 .andExpect(status().isOk()).andReturn();
         assertNotEquals(sebelum, hasil.getRequest().getSession(false).getId());
@@ -153,12 +226,12 @@ class LoginTest {
     void kembaliKeTujuanSemulaSetelahMasuk() throws Exception {
         var sesi = new MockHttpSession();
         mvc.perform(get("/admin/kasus?status=SELESAI").session(sesi)).andExpect(status().is3xxRedirection());
-        mvc.perform(post("/login").session(sesi).with(csrf()).param("identitas", "admin@example.invalid"))
+        mvc.perform(post("/login").session(sesi).with(csrf()).param("email", "admin@example.invalid").param("password", PASSWORD_FIXTURE))
                 .andExpect(model().attribute("tujuan", "/admin/kasus?status=SELESAI"));
 
         var lain = new MockHttpSession();
         mvc.perform(get("/admin/kasus").session(lain)).andExpect(status().is3xxRedirection());
-        mvc.perform(post("/login").session(lain).with(csrf()).param("identitas", "andi@example.invalid"))
+        mvc.perform(post("/login").session(lain).with(csrf()).param("email", "andi@example.invalid").param("password", PASSWORD_FIXTURE))
                 .andExpect(model().attribute("tujuan", "/mahasiswa"));
     }
 

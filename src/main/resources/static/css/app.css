@@ -864,7 +864,7 @@ textarea.input { min-height: 104px; padding: 12px 14px; line-height: 1.55; resiz
 .masuk-bagi .masuk-form h1 { margin-block: 1.1rem .45rem; }
 .masuk-bagi .masuk-form .kartu-sub { margin-top: 0; }
 .masuk-bagi .masuk-form .tombol-penuh { margin-top: .8rem; }
-.catatan-demo { margin-top: 1.3rem; padding-top: .85rem; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--t-kecil); }
+.catatan-akun { margin-top: 1.3rem; padding-top: .85rem; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--t-kecil); }
 .masuk-foto { position: relative; min-width: 0; margin: 0; isolation: isolate; background: var(--hero-mid); }
 .masuk-foto img { width: 100%; height: 100%; position: absolute; object-fit: cover; object-position: 54% 50%; }
 .masuk-foto::after { content: ""; position: absolute; z-index: 0; inset: 55% 0 0; background: linear-gradient(transparent, var(--foto-naungan)); }

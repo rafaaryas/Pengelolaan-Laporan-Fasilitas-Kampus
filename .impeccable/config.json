@@ -23,6 +23,15 @@
         "value": "inter",
         "createdAt": "2026-11-24T05:28:21.960Z",
         "reason": "Brief pengguna mematok Inter (self-host) mengikuti relate.so"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/main/resources/templates/admin/petugas.html"
+        ],
+        "createdAt": "2026-11-29T11:40:44.886Z",
+        "reason": "Codex: detector membaca template Thymeleaf tanpa CSS dari fragments/shell, sehingga h1 dan h2 dianggap 16px. Render pada 390px dan 1440px memperlihatkan judul halaman 26px dan 30px serta judul bagian 18px."
       }
     ]
   }
